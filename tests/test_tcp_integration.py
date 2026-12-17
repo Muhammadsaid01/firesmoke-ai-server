@@ -366,3 +366,229 @@ def test_response_metadata(
     assert response["time"] == request["time"]
 
     assert response["processing_time_ms"] >= 0
+
+def test_invalid_start_delimiter(tcp_server):
+    with connect_client(tcp_server) as client:
+        client.sendall(b"INVALID_REQUEST")
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["error"]["code"] == "PROTOCOL_ERROR"
+
+
+def test_invalid_json(tcp_server):
+    frame = b"#####{invalid_json}$$$$$"
+
+    with connect_client(tcp_server) as client:
+        client.sendall(frame)
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["error"]["code"] == "PROTOCOL_ERROR"
+
+
+def test_invalid_request_kind(
+    tcp_server,
+    image_bytes,
+):
+    request = build_request(image_bytes)
+    request["kind"] = "unknown"
+
+    with connect_client(tcp_server) as client:
+        client.sendall(encode_request(request))
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["uid"] == request["uid"]
+    assert response["error"]["code"] == "INVALID_REQUEST"
+
+
+@pytest.mark.parametrize(
+    "invalid_uid",
+    [None, "", "   ", 12345, "a" * 129],
+)
+def test_invalid_uid(
+    tcp_server,
+    image_bytes,
+    invalid_uid,
+):
+    request = build_request(image_bytes)
+    request["uid"] = invalid_uid
+
+    with connect_client(tcp_server) as client:
+        client.sendall(encode_request(request))
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["error"]["code"] == "INVALID_REQUEST"
+
+
+@pytest.mark.parametrize(
+    "invalid_content",
+    [
+        None,
+        [],
+        "invalid_image",
+        [-1, 10, 20],
+        [256, 10, 20],
+        [True, False],
+        [1.5, 2.5],
+    ],
+)
+def test_invalid_image_content(
+    tcp_server,
+    image_bytes,
+    invalid_content,
+):
+    request = build_request(image_bytes)
+    request["content"] = invalid_content
+
+    with connect_client(tcp_server) as client:
+        client.sendall(encode_request(request))
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["error"]["code"] == "INVALID_REQUEST"
+
+def test_corrupted_image(
+    tcp_server,
+    mock_detector,
+):
+    request = build_request(
+        b"this_is_not_a_valid_image"
+    )
+
+    with connect_client(tcp_server) as client:
+        client.sendall(encode_request(request))
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["uid"] == request["uid"]
+    assert response["error"]["code"] == "INVALID_IMAGE"
+
+    mock_detector.detect.assert_not_called()
+
+@pytest.mark.parametrize(
+    "invalid_keep_alive",
+    ["true", "false", 2, -1, None],
+)
+def test_invalid_keep_alive(
+    tcp_server,
+    image_bytes,
+    invalid_keep_alive,
+):
+    request = build_request(image_bytes)
+    request["keep_alive"] = invalid_keep_alive
+
+    with connect_client(tcp_server) as client:
+        client.sendall(encode_request(request))
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["error"]["code"] == "INVALID_REQUEST"
+
+def test_image_size_limit(
+    tcp_server,
+    image_bytes,
+    monkeypatch,
+    mock_detector,
+):
+    from app.core.config import settings
+
+    monkeypatch.setattr(
+        settings,
+        "MAX_IMAGE_BYTES",
+        16,
+    )
+
+    request = build_request(image_bytes)
+
+    with connect_client(tcp_server) as client:
+        client.sendall(encode_request(request))
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["error"]["code"] == "INVALID_REQUEST"
+
+    mock_detector.detect.assert_not_called()
+
+def test_request_size_limit(
+    tcp_server,
+    monkeypatch,
+):
+    from app.core.config import settings
+
+    monkeypatch.setattr(
+        settings,
+        "MAX_REQUEST_BYTES",
+        1024,
+    )
+
+    oversized_frame = (
+        START_DELIMITER
+        + b"x" * 2048
+        + END_DELIMITER
+    )
+
+    with connect_client(tcp_server) as client:
+        client.sendall(oversized_frame)
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["error"]["code"] == "PROTOCOL_ERROR"
+
+
+def test_inference_failure(
+    tcp_server,
+    image_bytes,
+    mock_detector,
+):
+    mock_detector.detect.side_effect = RuntimeError(
+        "Simulated inference failure"
+    )
+
+    request = build_request(image_bytes)
+
+    with connect_client(tcp_server) as client:
+        client.sendall(encode_request(request))
+
+        response = receive_response(client)
+
+    assert response["ok"] is False
+    assert response["uid"] == request["uid"]
+    assert response["error"]["code"] == "DETECTION_ERROR"
+
+
+def test_server_recovery_after_invalid_request(
+    tcp_server,
+    image_bytes,
+):
+    # First client: invalid request
+    with connect_client(tcp_server) as client:
+        client.sendall(b"INVALID_REQUEST")
+
+        response = receive_response(client)
+
+        assert response["ok"] is False
+
+    # Second client: valid request
+    request = build_request(image_bytes)
+
+    with connect_client(tcp_server) as client:
+        client.sendall(encode_request(request))
+
+        response = receive_response(client)
+
+        assert response["ok"] is True
+        assert response["uid"] == request["uid"]
+        assert response["fire"]["detected"] is True
+
