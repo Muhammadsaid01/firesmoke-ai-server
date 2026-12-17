@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment
+.env
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# AI Models
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+
+# Datasets
+datasets/
+*.zip
+
+# Training
+runs/
+outputs/
+samples/
+.ipynb_checkpoints/
+
+# Logs
+*.log
+logs/
