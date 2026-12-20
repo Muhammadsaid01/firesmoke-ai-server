@@ -1,0 +1,35 @@
+{
+    "model_name": "FireSmokeAI",
+    "model_version": "2.0.0",
+    "architecture": "YOLOv8n",
+    "task": "detect",
+    "model_file": "firesmoke_v2.pt",
+    "sha256": "a7e2333647557368b438076916764f4639b35db45c9b40deff27479a07bb2ecd",
+    "image_size": 640,
+    "classes": {
+        "0": "smoke",
+        "1": "fire"
+    },
+    "thresholds": {
+        "smoke": 0.2,
+        "fire": 0.15
+    },
+    "nms_iou": 0.7,
+    "training": {
+        "total_epochs": 30,
+        "best_epoch": 20,
+        "train_images": 14263,
+        "validation_images": 1708,
+        "test_images": 2305
+    },
+    "test_metrics": {
+        "precision": 0.734287966866126,
+        "recall": 0.6496859554171952,
+        "map50": 0.7179869385719213,
+        "map50_95": 0.4086435243006637
+    },
+    "status": "mvp",
+    "threshold_status": "provisional",
+    "independent_cctv_verified": false,
+    "production_ready": false
+}

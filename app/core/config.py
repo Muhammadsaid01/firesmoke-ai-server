@@ -3,6 +3,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from app.core.model_config import load_model_config
+
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -13,7 +15,7 @@ class Settings:
 
     # Application
     APP_NAME = os.getenv("APP_NAME", "FireSmokeAI")
-    APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
+    APP_VERSION = os.getenv("APP_VERSION", "2.0.0")
     APP_ENV = os.getenv("APP_ENV", "development")
 
     # TCP Server
@@ -21,36 +23,34 @@ class Settings:
     SERVER_PORT = int(os.getenv("SERVER_PORT", "9002"))
     SOCKET_TIMEOUT = int(os.getenv("SOCKET_TIMEOUT", "45"))
 
-    # AI Model
-    MODEL_PATH = BASE_DIR / os.getenv(
-        "MODEL_PATH",
-        "models/firesmoke_v1.pt"
+    # Model configuration
+    MODEL_CONFIG_PATH = BASE_DIR / os.getenv(
+        "MODEL_CONFIG_PATH",
+        "models/model_config.json"
     )
+
+    MODEL_CONFIG = load_model_config(MODEL_CONFIG_PATH)
+
+    # AI Model
+    MODEL_PATH = MODEL_CONFIG.model_path
+    MODEL_VERSION = MODEL_CONFIG.version
+    MODEL_SHA256 = MODEL_CONFIG.sha256
 
     MODEL_DEVICE = os.getenv("MODEL_DEVICE", "cpu")
-    IMAGE_SIZE = int(os.getenv("IMAGE_SIZE", "640"))
+
+    IMAGE_SIZE = MODEL_CONFIG.image_size
 
     # Detection
-    FIRE_CONFIDENCE = float(
-        os.getenv("FIRE_CONFIDENCE", "0.25")
-    )
-
-    SMOKE_CONFIDENCE = float(
-        os.getenv("SMOKE_CONFIDENCE", "0.25")
-    )
-
-    IOU_THRESHOLD = float(
-        os.getenv("IOU_THRESHOLD", "0.45")
-    )
+    FIRE_CONFIDENCE = MODEL_CONFIG.fire_confidence
+    SMOKE_CONFIDENCE = MODEL_CONFIG.smoke_confidence
+    IOU_THRESHOLD = MODEL_CONFIG.iou_threshold
 
     # Class IDs
-    SMOKE_CLASS_ID = int(
-        os.getenv("SMOKE_CLASS_ID", "0")
-    )
+    SMOKE_CLASS_ID = MODEL_CONFIG.smoke_class_id
+    FIRE_CLASS_ID = MODEL_CONFIG.fire_class_id
 
-    FIRE_CLASS_ID = int(
-        os.getenv("FIRE_CLASS_ID", "1")
-    )
+    # Model status
+    MODEL_PRODUCTION_READY = MODEL_CONFIG.production_ready
 
     # Request Limits
     MAX_IMAGE_BYTES = int(
