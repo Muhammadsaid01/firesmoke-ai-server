@@ -30,7 +30,7 @@ The system receives images through a TCP connection, performs AI inference, and 
 ## 3. Technology Stack
 
 | Component | Technology |
-|---|---|
+| --- | --- |
 | Language | Python 3.11 |
 | Deep Learning | PyTorch |
 | Object Detection | Ultralytics YOLOv8 |
@@ -44,7 +44,7 @@ The system receives images through a TCP connection, performs AI inference, and 
 ## 4. Model Information
 
 | Parameter | Value |
-|---|---|
+| --- | --- |
 | Model | firesmoke_v2.pt |
 | Version | 2.0.0 |
 | Architecture | YOLOv8n |
@@ -64,7 +64,7 @@ The system receives images through a TCP connection, performs AI inference, and 
 The model was fine-tuned using public fire and smoke detection datasets and additional annotated company-provided images.
 
 | Dataset split | Images |
-|---|---:|
+| --- | ---: |
 | Training | 14,263 |
 | Validation | 1,708 |
 | Testing | 2,305 |
@@ -75,7 +75,7 @@ Dataset preparation included annotation validation, bounding box correction, dup
 ## 6. Model Evaluation
 
 | Metric | V2 |
-|---|---:|
+| --- | ---: |
 | Precision | 73.43% |
 | Recall | 64.97% |
 | mAP@50 | 71.80% |
